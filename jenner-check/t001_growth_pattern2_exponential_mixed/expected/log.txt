@@ -1,0 +1,648 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /********************************************
+5          Program growth_pattern2.sas
+6          Date: 05.30.2019
+7          Author: L Ngo
+8          Purpose: Analysis of growth pattern data for Alex Bankier -- looking specifically at rate of growth
+9
+10         Input:
+11         Output:
+12         Modification:
+13
+14         Our questions to the data are as follows:
+15         1) Is the growth of these cancers linear or exponential? Or are there subgroups that are better fitted by either a linear or an exponential model?
+16         2) Does any of the following factors determine or influence the growth pattern?
+17             a) Age
+18             b) Sex
+19             c) Smoking status
+20             d) History of previous lung cancer
+21             e) Duration of follow-up
+22             f) Volume on first CT exam
+23             g) Volume on last CT exam
+24             h) CT morphology on first CT exam
+25             i) CT morphology on last CT exam
+26             j) Relative growth
+27             k) Histology
+28             l) Presence of solid or micropapillary component
+29             m) Presence of STAS
+30         3) Is the growth of the solid component, if present, linear or exponential? Is there any impact on growth of this solid components of factors a) to m)?
+31         4) Is the goodness of fit of the models related to the number of CT examinations or the duration of follow-up, i.e., do longer follow-up periods or more
+32         observations provide a more robust model?
+33
+34
+35         ID								Identification number
+36         AGE								Age in years
+37         SEX								Sex; 1: man, 2: woman
+38         SMOKING_STATUS					Smoking status; 0: never smoker, 1: former or current smoker
+39         HX_LUNG_CANCER					History of previous lung cancer; 0: no, 1: yes
+40         NB_OF_CTS						total number of CT examinations that are available per patient
+41         OVERALL_FOLLOWUP_TIME			overall follow-up time in days from the first to the last available CT examination
+42         TIME_DAYS						time elapsed (in days) since the first CT for each individuable volume
+43         OVERALL_VOLUME_ON_CT			overall nodule volume (mm3) for the corresponding time
+44         SOLID_COMPONENT_VOLUME_ON_CT	volume of the nodule's solid component (mm3) for the corresponding time
+45         CT_MORPHOLOGY_FIRST_CT	CT 		morphology on first CT examination (1: ground glass nodule, 2: part solid nodule). This and the next column are necessary
+46         								because some nodules change in CT morphology from ground glass nodules to part solid solid nodules between examinations
+47         CT_MORPHOLOGY_LAST_CT	CT 		morphology on last CT examination (1: ground glass nodule, 2: part solid nodule). This and the next column are necessary
+48         								because some nodules change in CT morphology from ground glass nodules to part solid solid nodules between examinations
+49         OVERALL_VOLUME_ON_FIRST_CT		overall nodule volume (mm3) on the first CT examination
+50         OVERALL_VOLUME_ON_LAST_CT		overall nodule volume (mm3) on the last CT examination
+51         RELATIVE_GROWTH					relative growth of the overall nodule (percentage) from the first to the last available CT examination, expressed as percentage
+52         HISTOLOGY						final histology; 1: adenocarcinoma (ACA) in situ, 2: lepedic predominant ACA , 3: minimally invasive ACA, 4: Invasive mucinous ACA, 5: invasive ACA
+53         SOLID_OR_MICROPAPILLARY_COMP	Solid or micropapillary component on histology; 0: no, 1: yes
+54         STAS							Histological tumor spread through airspaces; 0: no, 1: yes
+55
+56
+57         --
+58
+59         Here are the additional analyses we talked about
+60
+61         1.	Use a logarithmic function to express the volume (as done in Mets and al, the paper we sent you)
+62
+63         2.	Study the effect of different parameters on growth rate for both the
+64         overall volume and the solid component volume (the later only for the 34 nodules with at least 3 solid
+65         component volumes that were included in the second analysis that you performed)
+66         a.	Gender
+67         b.	Age
+68         c.	Smoking status
+69         d.	History of lung cancer
+70         e.	CT morphology on first CT
+71         f.	Overall follow-up time
+72         g.	Overall volume on first CT
+73         h.	Overall volume on last CT
+74         i.	Volume of the solid component on first CT (only for nodules with a solid component volume ? 0)
+75         j.	Histology (for this analysis it makes sense to group 2,4 and 5 together as the invasive group,  1 being the in-situ group and 3 the minimally invasive group).
+76         k.	Presence of STAS
+77         l.	Presence of a solid or micropapillary component
+78
+79
+80         I have also 2 additional question about our model
+81
+82         From my understanding, we have defined a quadratic function (that could be also called parabolic) to obtain the volume at a given time t that could be expressed like this
+83
+84         f(t) = intercept + at - bt2
+85
+86         Where t is time, a the estimate for the linear contribution, and b the estimate for the nonlinear contribution.
+87
+88         1.	This formula means that at a certain point, when bt2 becomes superior to at, the volume decreases.
+89         However, it is not what we see when examining the growth curves, and the decrease is unlikely from a clinical point of view.
+90         Is it due to the fact that the observation period is different for each nodule and that smaller nodules tend to have a longer observation time?
+91
+92         2.	These data are not similar with what was found by Mets et al.
+93         They state in the article that they fitted linear, quadratic and exponential models to their longitudinal
+94         data and they finally conclude that the growth pattern was best explained by an exponential model like this I suppose
+95
+96         f(t) = et
+97
+98         For me, it is indeed nonlinear (as our model) but it is still different from a quadratic model like the one we found.
+99
+100        Exponential versus quadratic makes a difference here because in clinical practice we use a parameter
+101        called volume doubling time to assess the probability of malignancy of a given nodule.
+102        The formula used to obtain the volume doubling time assumes the exponential growth of the nodule.
+103        The initial aim of the study was to figure out whether this assumption of an exponential growth was true in our cohort.
+104
+105
+106
+107        Age: 3 categories (based on the distribution)
+108        	<65
+109        	65 to 75
+110        	>75
+111        Number of CTs: 2 categories (based on the distribution)
+112        	3 or 4
+113        	5, 6 or 7
+114        Follow-up duration: 2 categories (based on the distribution)
+115        	<20 months (605 days)
+116        	20 to 40 months ( 605 to 1210 days)
+117        	=40 months (1210 days)
+118        Volume on 1st CT: 2 categories (based on the distribution and clinical recommendations)
+119        	<500 mm3
+120        	=500 mm3
+121        Volume of the solid component on 1st CT (based on the threshold for invasiveness in pathology: 5mm, corresponding to a volume of 65mm3)
+122        	<65 mm3
+123        	=65 mm3
+124
+125
+126
+127        *********************************************/
+128
+129
+130        *libname ab 'S:\General Medicine\common\Ngo & Quaden\Radiology Authorship';
+131        *libname ab 'H:\alex_bankier';
+132        libname ab '.';  /* was H:\Constance DeMargerie */
+NOTE: Libref AB was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_3b08ff39c1e843978805c6bfaea97faf
+133        options ls=80 ps=2000 nodate;
+NOTE: Option LS changed to 80.
+NOTE: Option PS changed to 2000.
+134
+135
+136        %macro conv(file,var1,var2); *file excel, sheet name, sas dataset name;
+137        proc import
+138        datafile="H:\alex_bankier\&file"
+139        out=ab.&var2
+140        dbms=xlsx    /*make sure this is same as excel file extension*/
+141        replace;
+142        sheet="&var1";
+143        *DATAROW=2;
+144        getnames=yes;
+145        run;
+146        %mend;
+147        /* sample rows stand in for growth_pattern.xlsx (24 mock nodules x 4 CTs) */
+148        data ab.growth_pattern;
+149           infile datalines;
+150           input ID AGE SEX SMOKING_STATUS HX_LUNG_CANCER NB_OF_CTS OVERALL_FOLLOWUP_TIME TIME_DAYS
+151                 OVERALL_VOLUME_ON_CT SOLID_COMPONENT_VOLUME_ON_CT CT_MORPHOLOGY_FIRST_CT CT_MORPHOLOGY_LAST_CT
+152                 OVERALL_VOLUME_ON_FIRST_CT OVERALL_VOLUME_ON_LAST_CT RELATIVE_GROWTH HISTOLOGY
+153                 SOLID_OR_MICROPAPILLARY_COMP STAS;
+154        datalines;
+251        ;
+252        run;
+
+NOTE: The data set AB.GROWTH_PATTERN has 96 observations and 18 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+253
+254        /*
+255        proc contents data=ab.growth_pattern position;
+256        run;
+257
+258        ID
+259        AGE
+260        SEX
+261        SMOKING_STATUS
+262        HX_LUNG_CANCER
+263        NB_OF_CTS
+264        OVERALL_FOLLOWUP_TIME
+265        TIME_DAYS
+266        OVERALL_VOLUME_ON_CT
+267        SOLID_COMPONENT_VOLUME_ON_CT
+268        CT_MORPHOLOGY_FIRST_CT
+269        CT_MORPHOLOGY_LAST_CT
+270        OVERALL_VOLUME_ON_FIRST_CT
+271        OVERALL_VOLUME_ON_LAST_CT
+272        RELATIVE_GROWTH
+273        HISTOLOGY
+274        SOLID_OR_MICROPAPILLARY_COMP
+275        STAS
+276        */
+277
+278        data a1;
+279           set ab.growth_pattern;
+280           *recode histology;
+281           /*
+282           Histology (for this analysis it makes sense to group 2,4 and 5 together as the invasive group,
+283           1 being the in-situ group and 3 the minimally invasive group).
+284           */
+285
+286           /*
+287           if histology in (1)      then histology_group=1; else
+288           if histology in (3)      then histology_group=2; else
+289           if histology in (2,4,5)  then histology_group=3;
+290           */
+291
+292           if histology in (1,3)      then histology_group=1; else
+293           if histology in (2,4,5)  then histology_group=2;
+294
+295
+296           label histology_group ='HISTOLOGY 1:In Situ/Min Inv 2: Invasive';
+297
+298           *age;
+299           if . < age <= 65    then age_group=1; else
+300           if 65 < age <= 75   then age_group=2; else
+301           if 75 < age         then age_group=3;
+302
+303           label age_group='1:Age<65, 2:65-75, 3:<75';
+304
+305           if NB_OF_CTS in (3,4)   then number_ct=1; else
+306           if NB_OF_CTS in (5,6,7) then number_ct=2;
+307
+308           label number_ct = '1:#CTs 3-4 2:#CTs 5-7';
+309
+310           if . < OVERALL_FOLLOWUP_TIME <= 605     then total_followup_time=1; else
+311           if 605 < OVERALL_FOLLOWUP_TIME <= 1210  then total_followup_time=2; else
+312           if 1210 < OVERALL_FOLLOWUP_TIME        then total_followup_time=3;
+313
+314           label total_followup_time='1:Time<=605 days 2:605-1210 3:>1210';
+315
+316
+317           if . < OVERALL_VOLUME_ON_FIRST_CT < 500 then vol_firstct=1; else
+318           if 500 <= OVERALL_VOLUME_ON_FIRST_CT    then vol_firstct=2;
+319
+320           label vol_firstct='1:Vol 1st CT <500 2:>=500';
+321
+322           if . < age <= 70    then age70_group=1; else
+323           if 70 < age    then age70_group=2;
+324
+325        run;
+
+NOTE: There were 96 observations read from the data set AB.GROWTH_PATTERN.
+NOTE: The data set WORK.A1 has 96 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+326
+327
+328
+329
+330
+331
+332        data solid1;
+333           set a1 (keep=id time_days SOLID_COMPONENT_VOLUME_ON_CT);
+334           if time_days=0;
+335           if SOLID_COMPONENT_VOLUME_ON_CT=0 then SOLID_COMPONENT_VOLUME_ON_CT=.;
+336           if 0 < SOLID_COMPONENT_VOLUME_ON_CT < 65 then solid_component_first=1; else
+337           if SOLID_COMPONENT_VOLUME_ON_CT >=65     then solid_component_first=2;
+338
+339           label solid_component_first='1:Solid Vol<65 2:>=65';
+340           keep id solid_component_first;
+341        run;
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      8 at 336:40
+
+NOTE: There were 96 observations read from the data set WORK.A1.
+NOTE: The data set WORK.SOLID1 has 24 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+342
+343        data a1;
+344           merge a1
+345                 solid1;
+346           by id;
+347        run;
+
+NOTE: There were 96 observations read from the data set WORK.A1.
+NOTE: There were 24 observations read from the data set WORK.SOLID1.
+NOTE: The data set WORK.A1 has 96 observations and 25 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+348
+349
+350        data ab.all_tumors1;
+351           set a1;
+352           by id;
+353           retain visit 1;
+354           if first.id then visit=1; else visit=visit+1;
+355           time_days2=time_days**2;
+356           log_volume = log(OVERALL_VOLUME_ON_CT);
+357           label log_volume = 'log(Overall_Volume)';
+358        run;
+
+NOTE: There were 96 observations read from the data set WORK.A1.
+NOTE: The data set AB.ALL_TUMORS1 has 96 observations and 28 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+359
+360
+361        proc freq data=ab.all_tumors1;
+362           tables histology_group age_group age70_group number_ct total_followup_time vol_firstct solid_component_first;
+363           where time_days=0;
+364        title 'Distribution of Grouped Variables';
+365        run;
+NOTE: There were 24 observations read from the data set AB.ALL_TUMORS1.
+      WHERE time_days=0;
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+366
+367
+368
+369
+370
+371
+372        proc means data=ab.all_tumors1 maxdec=2 n mean std median p25 p50 p75;
+373           var log_volume;
+374        run;
+NOTE: There were 96 observations read from the data set AB.ALL_TUMORS1.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+375
+376        proc univariate normal plot data=ab.all_tumors1;
+377           var log_volume;
+378        run;
+NOTE: There were 96 observations read from the data set AB.ALL_TUMORS1.
+NOTE: PROCEDURE UNIVARIATE used (Total process time):
+      real time           0.05 seconds
+      cpu time            0.05 seconds
+      
+
+379
+380
+381
+382        %macro s0;
+383        %do i=1 %to 74;
+384        symbol&i v=circle c=black i=j l=1;
+385        %end;
+386        %mend;
+387        %s0;
+388
+389        axis1 value=(h=1.5) label=(h=1.5 a=90 "Log OVERALL VOLUME (mm3)") minor=none;
+390        axis2 value=(h=1.5) label=(h=1.5 a=0 "TIME (days)") minor=none;
+391        proc gplot data=ab.all_tumors1;
+392          plot (log_volume) * TIME_DAYS = ID  / vaxis=axis1 haxis=axis2 nolegend;
+393          *where &mindays <= OVERALL_VOLUME_ON_CT <= &maxdays;
+394          title1 h=1.5 "Log Growth Curves";
+395        run;
+396
+397
+398        *exponential model;
+399
+400        proc mixed data=ab.all_tumors1;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+401           class id;
+402           model log_volume = TIME_DAYS / solution;
+403           random int / subject=id;
+404           title 'Model 1: Exponential Model with random intercept';
+405        run;
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+406
+407        *linear model;
+408
+409        proc mixed data=ab.all_tumors1;
+410           class id;
+411           model OVERALL_VOLUME_ON_CT = TIME_DAYS / solution;
+412           random int / subject=id;
+413           title 'Model 2: Linear Model with random intercept';
+414        run;
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+415
+416        *quadratic model;
+417
+418        proc mixed data=ab.all_tumors1;
+419           class id;
+420           model OVERALL_VOLUME_ON_CT = TIME_DAYS TIME_DAYS2/ solution;
+421           random int / subject=id;
+422           title 'Model 3: Quadratic Model with random intercept';
+423        run;
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+424
+425
+426        %macro expoby(var,level1,level2);
+427        proc mixed data=ab.all_tumors1;
+428           class id &var;
+429           model log_volume = TIME_DAYS TIME_DAYS*&var / solution;
+430           random int / subject=id;
+431           estimate "Rate for &var &level1:" time_days 1 time_days*&var 1 0;
+432           estimate "Rate for &var &level2:" time_days 1 time_days*&var 0 1;
+433           estimate "Rate &level1-&level2:" time_days*&var 1 -1;
+434           title1 'Model 1: Exponential Model with random intercept';
+435           title2 "Comparing Rate of Change for Volume between &var";
+436        run;
+437        %mend;
+438
+439
+440
+441        %macro expoby3(var,level1,level2,level3);
+442        proc mixed data=ab.all_tumors1;
+443           class id &var;
+444           model log_volume = TIME_DAYS TIME_DAYS*&var / solution;
+445           random int / subject=id;
+446           estimate "Rate for &var &level1:" time_days 1 time_days*&var 1 0;
+447           estimate "Rate for &var &level2:" time_days 1 time_days*&var 0 1;
+448           estimate "Rate for &var &level3:" time_days 1 time_days*&var 0 0 1;
+449           estimate "Rate &level1-&level2:" time_days*&var 1 -1;
+450           estimate "Rate &level1-&level3:" time_days*&var 1 0 -1;
+451           estimate "Rate &level2-&level3:" time_days*&var 0 1 -1;
+452           title1 'Model 1: Exponential Model with random intercept';
+453           title2 "Comparing Rate of Change for Volume between &var";
+454        run;
+455        %mend;
+456
+457
+458        %macro expobyc(var);
+459        proc mixed data=ab.all_tumors1;
+460           class id;
+461           model log_volume = TIME_DAYS TIME_DAYS*&var / solution;
+462           random int / subject=id;
+463           estimate "Rate &var increased by 1:" time_days*&var 1;
+464           title1 'Model 1: Exponential Model with random intercept';
+465           title2 "Comparing Rate of Change for Volume &var change by 1 unit";
+466        run;
+467        %mend;
+468
+469        %expobyc(AGE);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+470        %expoby(SEX,Male,Female);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+471        %expoby(SMOKING_STATUS,Never,Former_Current);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+472        %expoby(HX_LUNG_CANCER,No,Yes);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+473        %expobyc(NB_OF_CTS);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+474        %expoby(CT_MORPHOLOGY_FIRST_CT,Ground_Glass_Module,Part_Solid_Module);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+475        %expoby(CT_MORPHOLOGY_LAST_CT,Ground_Glass_Module,Part_Solid_Module);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+476        %expobyc(OVERALL_VOLUME_ON_FIRST_CT);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+477        %expobyc(OVERALL_VOLUME_ON_LAST_CT);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+478        %expoby(HISTOLOGY,Not_Invasive,Invasive);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+479        %expoby(SOLID_OR_MICROPAPILLARY_COMP,No,Yes);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+480        %expoby(STAS,No,Yes);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+481
+482
+483        *with continuous variables converted to grouped variables;
+484
+485        %expoby(HISTOLOGY_GROUP,In_Situ_Min_Invasive,Invasive);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+486        %expoby3(AGE_GROUP,Less_than_65,Between_65_75,Greater_75);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+487        %expoby(NUMBER_CT,3_or_4,5_6_7);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+488        %expoby3(TOTAL_FOLLOWUP_TIME,Less_20_months,Between_20_40_months,Greater_40_months);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+489        %expoby(VOL_FIRSTCT,Less_500_mm3,Greater_500_mm3);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+490        %expoby(SOLID_COMPONENT_FIRST,Less_65_mm3,Greater_65_mm3);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+491
+492
+493
+494        %expoby(AGE70_GROUP,Less_than_70,Greater_70);
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+495
+496        proc freq data=ab.all_tumors1;
+497           tables CT_MORPHOLOGY_FIRST_CT;
+498        run;
+NOTE: There were 96 observations read from the data set AB.ALL_TUMORS1.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+499
+500
+501
+502
+503
+504        proc mixed data=ab.all_tumors1;
+505           class id;
+506           model log_volume = TIME_DAYS age sex/ solution;
+507           random int / subject=id;
+508           where CT_MORPHOLOGY_FIRST_CT=1;
+509        run;
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+510
+511        proc mixed data=ab.all_tumors1;
+512           class id;
+513           model log_volume = TIME_DAYS age sex/ solution;
+514           random int / subject=id;
+515           where CT_MORPHOLOGY_FIRST_CT=2;
+516        run;
+NOTE: Convergence criteria met.
+NOTE: PROCEDURE MIXED used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+517
+518
+519
+520
