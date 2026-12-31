@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_growth_pattern2_exponential_mixed",
+  "source_file": "growth_pattern2.sas",
+  "source_blob_sha": "b0dce928dbf7f8458f5579a9ecaba52d8c59c272",
+  "source_commit": "8aac9cdfccca28bc709cf1a840454c3311804a27",
+  "notes": "Exponential/linear/quadratic random-intercept PROC MIXED models and the %expoby/%expoby3/%expobyc rate-comparison macros; Excel import replaced by 24 mock nodules x 4 CTs, libname ab -> '.', three star-commented macro calls removed."
+}

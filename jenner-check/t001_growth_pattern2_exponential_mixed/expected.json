@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-31T10:08:19.126523Z",
+  "_captured_run_id": "r_3b08ff39c1e843978805c6bfaea97faf",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set AB.GROWTH_PATTERN has 96 observations and 18 variables.",
+    "NOTE: The data set WORK.A1 has 96 observations and 24 variables.",
+    "NOTE: The data set WORK.SOLID1 has 24 observations and 2 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
